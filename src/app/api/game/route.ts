@@ -2,10 +2,10 @@ import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { games, rounds } from "@/db/schema";
-import { getGameImages } from "@/lib/mapillary";
+import { getGameLocations } from "@/lib/streetview";
 
 /**
- * POST /api/game — Create a new game with 5 rounds of random Mapillary images.
+ * POST /api/game — Create a new game with 5 rounds of random Street View locations.
  */
 export async function POST() {
   const session = await auth();
@@ -13,19 +13,19 @@ export async function POST() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const clientToken = process.env.NEXT_PUBLIC_MAPILLARY_CLIENT_ID;
-  if (!clientToken) {
+  const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
+  if (!apiKey) {
     return NextResponse.json(
-      { error: "Mapillary token not configured" },
+      { error: "Google Maps API key not configured" },
       { status: 500 }
     );
   }
 
-  // Fetch 5 random street view images
-  const images = await getGameImages(clientToken, 5);
-  if (images.length < 5) {
+  // Fetch 5 random Street View locations
+  const locations = await getGameLocations(apiKey, 5);
+  if (locations.length < 5) {
     return NextResponse.json(
-      { error: "Could not fetch enough images. Please try again." },
+      { error: "Could not fetch enough locations. Please try again." },
       { status: 500 }
     );
   }
@@ -41,12 +41,12 @@ export async function POST() {
     .returning();
 
   // Create rounds
-  const roundValues = images.map((img, i) => ({
+  const roundValues = locations.map((loc, i) => ({
     gameId: game.id,
     roundNumber: i + 1,
-    actualLat: img.lat,
-    actualLng: img.lng,
-    mapillaryImageId: img.id,
+    actualLat: loc.lat,
+    actualLng: loc.lng,
+    panoId: loc.panoId,
   }));
 
   await db.insert(rounds).values(roundValues);

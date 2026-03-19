@@ -10,7 +10,7 @@ import { GameHeader } from "@/components/GameHeader";
 interface RoundData {
   id: string;
   roundNumber: number;
-  mapillaryImageId: string;
+  panoId: string;
   guessed: boolean;
   actualLat?: number;
   actualLng?: number;
@@ -146,7 +146,7 @@ export default function GamePage() {
   return (
     <div className="relative h-screen w-screen overflow-hidden">
       {/* Street View Image — full screen background */}
-      <StreetViewImage mapillaryImageId={currentRound.mapillaryImageId} />
+      <StreetViewImage panoId={currentRound.panoId} />
 
       {/* HUD */}
       {!guessResult && (

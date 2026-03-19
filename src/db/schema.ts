@@ -82,10 +82,10 @@ export const rounds = pgTable("round", {
     .notNull()
     .references(() => games.id, { onDelete: "cascade" }),
   roundNumber: integer("roundNumber").notNull(),
-  // Actual location (from Mapillary)
+  // Actual location
   actualLat: real("actualLat").notNull(),
   actualLng: real("actualLng").notNull(),
-  mapillaryImageId: text("mapillaryImageId").notNull(),
+  panoId: text("panoId").notNull(),
   // Player guess
   guessLat: real("guessLat"),
   guessLng: real("guessLng"),

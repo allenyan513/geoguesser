@@ -3,20 +3,18 @@
 import { useState } from "react";
 
 interface StreetViewImageProps {
-  mapillaryImageId: string;
+  panoId: string;
 }
 
 /**
- * Displays a Mapillary street view image.
- * Shows the 2048px version from Mapillary's CDN.
+ * Displays a Google Street View static image using the panorama ID.
  */
-export function StreetViewImage({ mapillaryImageId }: StreetViewImageProps) {
+export function StreetViewImage({ panoId }: StreetViewImageProps) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
-  // Mapillary CDN image URL pattern
-  const imageUrl = `https://scontent.mapillary.com/thumbs/2048/${mapillaryImageId}`;
-  const fallbackUrl = `https://scontent.mapillary.com/thumbs/1024/${mapillaryImageId}`;
+  const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
+  const imageUrl = `https://maps.googleapis.com/maps/api/streetview?size=1200x800&pano=${panoId}&key=${apiKey}`;
 
   if (error) {
     return (
@@ -41,22 +39,12 @@ export function StreetViewImage({ mapillaryImageId }: StreetViewImageProps) {
           loading ? "opacity-0" : "opacity-100"
         }`}
         onLoad={() => setLoading(false)}
-        onError={() => {
-          // Try fallback URL
-          const img = document.querySelector(
-            `img[src="${imageUrl}"]`
-          ) as HTMLImageElement;
-          if (img && img.src !== fallbackUrl) {
-            img.src = fallbackUrl;
-          } else {
-            setError(true);
-          }
-        }}
+        onError={() => setError(true)}
         draggable={false}
       />
-      {/* Mapillary attribution */}
+      {/* Google attribution */}
       <div className="absolute bottom-2 left-2 rounded bg-black/60 px-2 py-1 text-xs text-white/70">
-        © Mapillary
+        © Google Street View
       </div>
     </div>
   );

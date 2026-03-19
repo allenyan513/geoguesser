@@ -4,8 +4,7 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "avatars.githubusercontent.com" },
-      { protocol: "https", hostname: "images.mapillary.com" },
-      { protocol: "https", hostname: "scontent.mapillary.com" },
+      { protocol: "https", hostname: "maps.googleapis.com" },
     ],
   },
 };

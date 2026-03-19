@@ -38,7 +38,7 @@ export async function GET(
     return {
       id: r.id,
       roundNumber: r.roundNumber,
-      mapillaryImageId: r.mapillaryImageId,
+      panoId: r.panoId,
       guessed,
       // Only reveal actual location after guessing
       ...(guessed

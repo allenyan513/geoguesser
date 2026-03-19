@@ -6,7 +6,7 @@ import { formatDistance } from "@/lib/scoring";
 
 interface RoundData {
   roundNumber: number;
-  mapillaryImageId: string;
+  panoId: string;
   guessed: boolean;
   actualLat: number;
   actualLng: number;
@@ -131,7 +131,7 @@ export default function ResultPage() {
                 <div className="h-16 w-24 flex-shrink-0 overflow-hidden rounded-lg bg-black">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={`https://scontent.mapillary.com/thumbs/256/${round.mapillaryImageId}`}
+                    src={`https://maps.googleapis.com/maps/api/streetview?size=256x160&pano=${round.panoId}&key=${process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY}`}
                     alt={`Round ${round.roundNumber}`}
                     className="h-full w-full object-cover"
                   />
