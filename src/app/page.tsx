@@ -8,6 +8,8 @@ export default function HomePage() {
   const { data: session, status } = useSession();
   const router = useRouter();
   const [creating, setCreating] = useState(false);
+  const [creatingRoom, setCreatingRoom] = useState(false);
+  const [joinCode, setJoinCode] = useState("");
 
   const startGame = async () => {
     if (creating) return;
@@ -27,11 +29,35 @@ export default function HomePage() {
     }
   };
 
+  const createRoom = async () => {
+    if (creatingRoom) return;
+    setCreatingRoom(true);
+    try {
+      const res = await fetch("/api/room", { method: "POST" });
+      const data = await res.json();
+      if (data.code) {
+        router.push(`/room/${data.code}`);
+      } else {
+        alert(data.error || "Failed to create room");
+      }
+    } catch {
+      alert("Something went wrong. Please try again.");
+    } finally {
+      setCreatingRoom(false);
+    }
+  };
+
+  const handleJoin = () => {
+    const code = joinCode.trim().toUpperCase();
+    if (code.length >= 4) {
+      router.push(`/join/${code}`);
+    }
+  };
+
   const isLoading = status === "loading";
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center px-4">
-      {/* Background decoration */}
       <div
         className="pointer-events-none fixed inset-0 opacity-30"
         style={{
@@ -41,10 +67,9 @@ export default function HomePage() {
       />
 
       <div className="relative z-10 w-full max-w-md text-center">
-        {/* Logo / Title */}
         <div className="mb-2 text-6xl">🌍</div>
         <h1 className="mb-2 text-4xl font-bold tracking-tight">GeoGuesser</h1>
-        <p className="mb-10 text-[var(--color-text-muted)]">
+        <p className="mb-8 text-[var(--color-text-muted)]">
           Explore the world. Guess the location. How well do you know Earth?
         </p>
 
@@ -52,7 +77,7 @@ export default function HomePage() {
           <div className="h-10 w-10 mx-auto animate-spin rounded-full border-2 border-[var(--color-primary)] border-t-transparent" />
         ) : (
           <div>
-            {/* User info (logged in) */}
+            {/* User info */}
             {session && (
               <div
                 className="mb-6 flex items-center justify-center gap-3 rounded-xl p-4"
@@ -78,11 +103,11 @@ export default function HomePage() {
               </div>
             )}
 
-            {/* Play button — always visible */}
+            {/* Solo play */}
             <button
               onClick={startGame}
               disabled={creating}
-              className="mb-4 w-full rounded-xl py-4 text-lg font-bold text-white transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50"
+              className="mb-3 w-full rounded-xl py-4 text-lg font-bold text-white transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50"
               style={{ background: "var(--color-primary)" }}
             >
               {creating ? (
@@ -91,9 +116,57 @@ export default function HomePage() {
                   Preparing...
                 </span>
               ) : (
-                "PLAY"
+                "SOLO PLAY"
               )}
             </button>
+
+            {/* Create room */}
+            <button
+              onClick={createRoom}
+              disabled={creatingRoom}
+              className="mb-3 w-full rounded-xl py-4 text-lg font-bold transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50"
+              style={{
+                background: "var(--color-surface)",
+                border: "2px solid var(--color-primary)",
+                color: "var(--color-primary)",
+              }}
+            >
+              {creatingRoom ? (
+                <span className="flex items-center justify-center gap-2">
+                  <span className="h-5 w-5 animate-spin rounded-full border-2 border-[var(--color-primary)] border-t-transparent" />
+                  Creating...
+                </span>
+              ) : (
+                "CREATE ROOM (2 Players)"
+              )}
+            </button>
+
+            {/* Join room */}
+            <div
+              className="mb-6 flex gap-2 rounded-xl p-3"
+              style={{
+                background: "var(--color-surface)",
+                border: "1px solid var(--color-border)",
+              }}
+            >
+              <input
+                type="text"
+                placeholder="Enter room code"
+                value={joinCode}
+                onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
+                onKeyDown={(e) => e.key === "Enter" && handleJoin()}
+                maxLength={6}
+                className="flex-1 bg-transparent text-center text-lg font-bold tracking-[0.2em] outline-none placeholder:text-sm placeholder:font-normal placeholder:tracking-normal"
+              />
+              <button
+                onClick={handleJoin}
+                disabled={joinCode.trim().length < 4}
+                className="rounded-lg px-5 py-2 text-sm font-bold text-white disabled:opacity-40"
+                style={{ background: "var(--color-primary)" }}
+              >
+                JOIN
+              </button>
+            </div>
 
             {/* How it works */}
             <div
@@ -105,12 +178,10 @@ export default function HomePage() {
             >
               <div className="mb-3 font-medium">How to Play</div>
               <div className="space-y-2 text-[var(--color-text-muted)]">
-                <p>
-                  🔍 You&apos;ll see a street view photo from somewhere in the
-                  world
-                </p>
+                <p>🔍 You&apos;ll see a street view photo from somewhere in the world</p>
                 <p>📍 Click on the map to guess where it was taken</p>
-                <p>📊 The closer your guess, the higher your score (max 5,000 per round)</p>
+                <p>⏱️ You have 10 seconds per round!</p>
+                <p>📊 The closer your guess, the higher your score (max 5,000)</p>
                 <p>🏆 5 rounds per game — aim for 25,000!</p>
               </div>
             </div>

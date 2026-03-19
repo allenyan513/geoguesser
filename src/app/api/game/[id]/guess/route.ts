@@ -6,8 +6,8 @@ import { haversineDistance, calculateScore } from "@/lib/scoring";
 import { getPlayerIdentity, isGameOwner } from "@/lib/player";
 
 /**
- * POST /api/game/[id]/guess — Submit a guess for the current round.
- * Body: { lat: number, lng: number }
+ * POST /api/game/[id]/guess — Submit a guess for the current round (single-player).
+ * Body: { lat: number, lng: number } or { timedOut: true }
  */
 export async function POST(
   req: Request,
@@ -15,11 +15,7 @@ export async function POST(
 ) {
   const { id } = await params;
   const player = await getPlayerIdentity();
-  const { lat, lng } = await req.json();
-
-  if (typeof lat !== "number" || typeof lng !== "number") {
-    return NextResponse.json({ error: "Invalid coordinates" }, { status: 400 });
-  }
+  const body = await req.json();
 
   // Fetch game
   const game = await db.query.games.findFirst({
@@ -46,21 +42,38 @@ export async function POST(
     return NextResponse.json({ error: "Round already guessed" }, { status: 400 });
   }
 
-  // Calculate distance and score
-  const distanceKm = haversineDistance(
-    currentRound.actualLat,
-    currentRound.actualLng,
-    lat,
-    lng
-  );
-  const score = calculateScore(distanceKm);
+  const isTimedOut = body.timedOut === true;
+  let distanceKm = 0;
+  let score = 0;
+  let guessLat: number | null = null;
+  let guessLng: number | null = null;
+
+  if (isTimedOut) {
+    // Mark round as timed out with 0 score
+    // Use actualLat/Lng as "guess" so result display works, but score stays 0
+    guessLat = 0;
+    guessLng = 0;
+  } else {
+    if (typeof body.lat !== "number" || typeof body.lng !== "number") {
+      return NextResponse.json({ error: "Invalid coordinates" }, { status: 400 });
+    }
+    guessLat = body.lat;
+    guessLng = body.lng;
+    distanceKm = haversineDistance(
+      currentRound.actualLat,
+      currentRound.actualLng,
+      guessLat!,
+      guessLng!
+    );
+    score = calculateScore(distanceKm);
+  }
 
   // Update round
   await db
     .update(rounds)
     .set({
-      guessLat: lat,
-      guessLng: lng,
+      guessLat,
+      guessLng,
       distanceKm,
       score,
       guessedAt: new Date(),
@@ -83,8 +96,8 @@ export async function POST(
   return NextResponse.json({
     actualLat: currentRound.actualLat,
     actualLng: currentRound.actualLng,
-    guessLat: lat,
-    guessLng: lng,
+    guessLat,
+    guessLng,
     distanceKm,
     score,
     totalScore: newTotalScore,

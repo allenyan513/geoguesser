@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { StreetViewImage } from "@/components/StreetViewImage";
 import { GuessMap } from "@/components/GuessMap";
 import { RoundResult } from "@/components/RoundResult";
 import { GameHeader } from "@/components/GameHeader";
+import { ROUND_TIMER_SECONDS } from "@/lib/constants";
 
 interface RoundData {
   id: string;
@@ -51,6 +52,8 @@ export default function GamePage() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [roundStartedAt, setRoundStartedAt] = useState<string | null>(null);
+  const timerExpiredRef = useRef(false);
 
   // Fetch game state
   const fetchGame = useCallback(async () => {
@@ -65,6 +68,8 @@ export default function GamePage() {
       }
 
       setGame(data);
+      setRoundStartedAt(new Date().toISOString());
+      timerExpiredRef.current = false;
       setLoading(false);
     } catch {
       setError("Failed to load game. Please try again.");
@@ -78,7 +83,7 @@ export default function GamePage() {
 
   // Submit guess
   const handleGuess = async (lat: number, lng: number) => {
-    if (submitting) return;
+    if (submitting || guessResult) return;
     setSubmitting(true);
 
     try {
@@ -97,6 +102,29 @@ export default function GamePage() {
       setSubmitting(false);
     }
   };
+
+  // Timer expired — auto-submit with score 0
+  const handleTimerExpired = useCallback(async () => {
+    if (timerExpiredRef.current || guessResult || submitting) return;
+    timerExpiredRef.current = true;
+    setSubmitting(true);
+
+    try {
+      const res = await fetch(`/api/game/${gameId}/guess`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ timedOut: true }),
+      });
+
+      if (!res.ok) throw new Error("Failed");
+      const result = await res.json();
+      setGuessResult(result);
+    } catch {
+      setError("Something went wrong.");
+    } finally {
+      setSubmitting(false);
+    }
+  }, [gameId, guessResult, submitting]);
 
   // Move to next round
   const handleNext = () => {
@@ -154,6 +182,9 @@ export default function GamePage() {
           roundNumber={game.currentRound}
           totalRounds={game.totalRounds}
           totalScore={game.totalScore}
+          timerStartedAt={roundStartedAt ?? undefined}
+          timerDuration={ROUND_TIMER_SECONDS}
+          onTimerExpired={handleTimerExpired}
         />
       )}
 
