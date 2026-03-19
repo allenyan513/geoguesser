@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { games, rounds } from "@/db/schema";
-import { eq, and, asc } from "drizzle-orm";
+import { eq, asc } from "drizzle-orm";
+import { getPlayerIdentity, isGameOwner } from "@/lib/player";
 
 /**
  * GET /api/game/[id] — Get game state and current round info.
@@ -12,18 +12,14 @@ export async function GET(
   _req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
   const { id } = await params;
+  const player = await getPlayerIdentity();
 
   const game = await db.query.games.findFirst({
-    where: and(eq(games.id, id), eq(games.userId, session.user.id)),
+    where: eq(games.id, id),
   });
 
-  if (!game) {
+  if (!game || !isGameOwner(game, player)) {
     return NextResponse.json({ error: "Game not found" }, { status: 404 });
   }
 
@@ -40,7 +36,6 @@ export async function GET(
       roundNumber: r.roundNumber,
       panoId: r.panoId,
       guessed,
-      // Only reveal actual location after guessing
       ...(guessed
         ? {
             actualLat: r.actualLat,

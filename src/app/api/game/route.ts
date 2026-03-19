@@ -1,17 +1,15 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { games, rounds } from "@/db/schema";
 import { getGameLocations } from "@/lib/streetview";
+import { getPlayerIdentity } from "@/lib/player";
 
 /**
  * POST /api/game — Create a new game with 5 rounds of random Street View locations.
+ * Works for both authenticated users and guests.
  */
 export async function POST() {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const player = await getPlayerIdentity();
 
   const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
   if (!apiKey) {
@@ -34,7 +32,8 @@ export async function POST() {
   const [game] = await db
     .insert(games)
     .values({
-      userId: session.user.id,
+      userId: player.userId,
+      guestId: player.guestId,
       totalRounds: 5,
       currentRound: 1,
     })

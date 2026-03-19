@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { games, rounds } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import { haversineDistance, calculateScore } from "@/lib/scoring";
+import { getPlayerIdentity, isGameOwner } from "@/lib/player";
 
 /**
  * POST /api/game/[id]/guess — Submit a guess for the current round.
@@ -13,12 +13,8 @@ export async function POST(
   req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
   const { id } = await params;
+  const player = await getPlayerIdentity();
   const { lat, lng } = await req.json();
 
   if (typeof lat !== "number" || typeof lng !== "number") {
@@ -27,11 +23,15 @@ export async function POST(
 
   // Fetch game
   const game = await db.query.games.findFirst({
-    where: and(eq(games.id, id), eq(games.userId, session.user.id)),
+    where: eq(games.id, id),
   });
 
-  if (!game || game.completed) {
-    return NextResponse.json({ error: "Game not found or already completed" }, { status: 404 });
+  if (!game || !isGameOwner(game, player)) {
+    return NextResponse.json({ error: "Game not found" }, { status: 404 });
+  }
+
+  if (game.completed) {
+    return NextResponse.json({ error: "Game already completed" }, { status: 400 });
   }
 
   // Get current round

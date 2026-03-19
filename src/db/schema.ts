@@ -66,9 +66,8 @@ export const verificationTokens = pgTable(
 
 export const games = pgTable("game", {
   id: uuid("id").primaryKey().defaultRandom(),
-  userId: text("userId")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
+  userId: text("userId").references(() => users.id, { onDelete: "cascade" }),
+  guestId: text("guestId"),
   totalScore: integer("totalScore").default(0),
   totalRounds: integer("totalRounds").default(5),
   currentRound: integer("currentRound").default(0),
